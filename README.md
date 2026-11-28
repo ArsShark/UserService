@@ -129,6 +129,28 @@ reads from `AUTH_JWKS_URI`.
 - The rollback of a registration deletes only the profile. The Authentication Service has no
   delete for accounts on purpose.
 
+## Health probes
+
+The service exposes the two probes of Kubernetes (Spring Boot Actuator) on the application
+port 8082. They need no token, because the kubelet has none, and they answer only
+`{"status":"UP"}` or a failure, never details.
+
+| Path | 200 when | A failure means | Used for |
+|------|----------|-----------------|----------|
+| `GET /actuator/health/liveness` | the application itself is not broken | restart the container | `livenessProbe`, `startupProbe` |
+| `GET /actuator/health/readiness` | the application accepts traffic **and** PostgreSQL answers | send no requests here | `readinessProbe` |
+
+- **Liveness never looks at a store.** A database outage must not restart the pods: a restart
+  would not repair it.
+- **Readiness includes the database**, because the service cannot answer without it, and **not
+  Redis**: the cache fails open, so a missing Redis only makes requests slower.
+- Only these two paths are open (`GET` only). Every other path of Actuator, `/actuator/health`
+  included, is not exposed and is denied by the security chain like any unknown path. The
+  Gateway does not route `/actuator`.
+- The health check of the data source has no timeout of its own: when the database hangs, the
+  call hangs until the connection fails. In Kubernetes the `timeoutSeconds` of the probe ends it
+  (the pod becomes not ready), but the thread that served the call stays blocked until then.
+
 ## Run the application
 
 ### Locally (profile `local`)
@@ -335,6 +357,7 @@ Pushing to GHCR uses the built-in `GITHUB_TOKEN`, no extra secret is needed.
 | Every request with a token is 401, the log has `A token could not be verified` | The key set cannot be fetched: the Authentication Service is not running or `AUTH_JWKS_URI` is wrong (from a container `localhost` is the container itself: use `host.docker.internal` or the service name) |
 | Every request with a token is 401, nothing in the log | The token is wrong: expired (15 minutes), a refresh token, another issuer (`JWT_ISSUER`) or signed by another key |
 | `403` for an admin on a path that looks right | The path and method are not in `SecurityConfig`: everything unlisted is denied |
+| `/actuator/health/readiness` answers 503 | The application refuses traffic (still starting or shutting down) or PostgreSQL does not answer: check the log and the database |
 | Port 8082 is already in use | Stop the locally running application or the other container |
 | CI: `Not authorized` or `Project not found` in "Code analysis" | `SONAR_TOKEN`, `SONAR_ORGANIZATION` or `SONAR_PROJECT_KEY` is missing or wrong; names must match exactly |
 | CI: "You are running CI analysis while Automatic Analysis is enabled" | Turn off Automatic Analysis in the SonarQube Cloud project (Administration > Analysis Method) |
