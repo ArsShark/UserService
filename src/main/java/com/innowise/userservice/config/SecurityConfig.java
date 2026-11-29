@@ -48,6 +48,11 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
  * method; another method or path under {@code /internal} stays closed. A missing key stops the
  * startup.
  *
+ * <p>The two probes of Kubernetes, {@code GET /actuator/health/liveness} and
+ * {@code GET /actuator/health/readiness}, need no token: the kubelet has none. They answer only
+ * {@code {"status":"UP"}} or a failure, with no details (see {@code application.yml}); every
+ * other path of Actuator is closed like any unknown path. The Gateway does not route them.
+ *
  * <p>The ERROR dispatch is permitted: when the servlet container forwards a failed request to the
  * error page, that internal forward must not be denied again, otherwise the client would see
  * 401 or 403 instead of the real status. A direct request to {@code /error} is a normal REQUEST
@@ -103,6 +108,9 @@ public class SecurityConfig {
             BearerTokenAuthenticationFilter.class)
         .authorizeHttpRequests(requests -> requests
             .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+            // Probes of Kubernetes: no token, no details.
+            .requestMatchers(HttpMethod.GET, "/actuator/health/liveness",
+                "/actuator/health/readiness").permitAll()
             // Internal endpoints: the other services, with the internal key.
             .requestMatchers(HttpMethod.POST, "/internal/users").hasRole(INTERNAL)
             .requestMatchers(HttpMethod.GET, "/internal/users/by-email").hasRole(INTERNAL)

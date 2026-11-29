@@ -37,6 +37,28 @@ app:
     # The expected issuer of the access tokens: the same value as JWT_ISSUER of the Authentication
     # Service. The address of its key set (jwks-uri) is defined per profile.
     jwt-issuer: ${JWT_ISSUER:authentication-service}
+management:
+  # Only the probes of Kubernetes: the health endpoint on the application port, without details.
+  # SecurityConfig opens exactly /actuator/health/liveness and /actuator/health/readiness (GET,
+  # no token); everything else of Actuator is not exposed, and the chain denies it anyway.
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+      group:
+        # Liveness answers "should the container be restarted": only the state of the application
+        # itself, never a database or a cache (a database outage must not restart the pods).
+        liveness:
+          include: livenessState
+        # Readiness answers "should the Service send requests here": the application accepts
+        # traffic and its own database answers. Redis is left out on purpose: the cache fails open.
+        readiness:
+          include: readinessState,db
 server:
   port: ${SERVER_PORT:8082}
   # The service is behind the API Gateway, which sends the real host and protocol of the client in
