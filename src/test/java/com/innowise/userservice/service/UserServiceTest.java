@@ -203,6 +203,27 @@ class UserServiceTest {
   }
 
   @Test
+  void getProfileByIdMapsTheUserWithoutLoadingCards() {
+    User found = user(USER_ID);
+    UserResponse expected = response(USER_ID, "ivan.petrov@example.com");
+    when(userRepository.findById(USER_ID)).thenReturn(Optional.of(found));
+    when(userMapper.toResponse(found)).thenReturn(expected);
+
+    assertAll(
+      () -> assertSame(expected, userService.getProfileById(USER_ID)),
+      () -> verify(userRepository, never()).findByIdWithCards(any()));
+  }
+
+  @Test
+  void getProfileByIdRejectsAnUnknownId() {
+    when(userRepository.findById(USER_ID)).thenReturn(Optional.empty());
+
+    assertAll(
+      () -> assertThrows(UserNotFoundException.class, () -> userService.getProfileById(USER_ID)),
+      () -> verifyNoInteractions(userMapper));
+  }
+
+  @Test
   void getByEmailNormalizesIndependentlyOfDefaultLocale() {
     Locale original = Locale.getDefault();
     // In the Turkish locale a plain toLowerCase() turns "I" into a dotless i.

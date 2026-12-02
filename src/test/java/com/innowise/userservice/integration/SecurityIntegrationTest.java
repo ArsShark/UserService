@@ -379,6 +379,70 @@ class SecurityIntegrationTest extends AbstractIntegrationTest {
         () -> assertFalse(bodyOf(admin).contains("anna@example.com")));
   }
 
+  /** The Order Service holds the id from its own table: it does not depend on the email. */
+  @Test
+  void theInternalLookupByIdFindsTheProfileWithoutCardsAndWithoutCaching() throws Exception {
+    long id = createUser("Anna", "Petrova", "anna@example.com");
+    createCard(id, cardNumber(1));
+
+    MvcResult found = anonymous.perform(get("/internal/users/{id}", id)
+        .header(InternalKeyAuthenticationFilter.HEADER, internalKey)).andExpectAll(
+        status().isOk(),
+        jsonPath("$.email").value("anna@example.com"),
+        jsonPath("$.name").value("Anna"),
+        jsonPath("$.surname").value("Petrova"),
+        jsonPath("$.active").value(true),
+        jsonPath("$.cards").doesNotExist()).andReturn();
+
+    assertAll(
+        () -> assertEquals(id, idOf(found)),
+        () -> assertTrue(cacheKeys().isEmpty(), "the lookup by id is not cached"));
+  }
+
+  @Test
+  void theInternalLookupByIdReturnsAnInactiveProfileWithItsFlag() throws Exception {
+    long id = createUser("Anna", "Petrova", "anna@example.com");
+    mockMvc.perform(userStatus(id, false)).andExpect(status().isOk());
+
+    anonymous.perform(get("/internal/users/{id}", id)
+        .header(InternalKeyAuthenticationFilter.HEADER, internalKey)).andExpectAll(
+        status().isOk(),
+        jsonPath("$.active").value(false));
+  }
+
+  @Test
+  void theInternalLookupByIdOfAnUnknownIdIsA404AndOfAnIdThatIsNotANumberIsA400()
+      throws Exception {
+    anonymous.perform(get("/internal/users/{id}", 987654)
+        .header(InternalKeyAuthenticationFilter.HEADER, internalKey)).andExpectAll(
+        status().isNotFound(),
+        problemJson());
+    anonymous.perform(get("/internal/users/{id}", "abc")
+        .header(InternalKeyAuthenticationFilter.HEADER, internalKey)).andExpectAll(
+        status().isBadRequest(),
+        problemJson());
+  }
+
+  /** A missing key, a wrong key and an admin token all learn nothing about the profile. */
+  @Test
+  void theInternalLookupByIdNeedsTheKeyAndNeverRevealsTheProfileWithout() throws Exception {
+    long id = createUser("Anna", "Petrova", "anna@example.com");
+
+    MvcResult missing = anonymous.perform(get("/internal/users/{id}", id))
+        .andExpect(status().isUnauthorized()).andReturn();
+    MvcResult wrong = anonymous.perform(get("/internal/users/{id}", id)
+        .header(InternalKeyAuthenticationFilter.HEADER, "wrong-key"))
+        .andExpect(status().isUnauthorized()).andReturn();
+    MvcResult admin = mockMvc.perform(get("/internal/users/{id}", id)).andExpectAll(
+        status().isForbidden(),
+        jsonPath("$.detail").value(ACCESS_DENIED)).andReturn();
+
+    assertAll(
+        () -> assertEquals(bodyOf(missing), bodyOf(wrong)),
+        () -> assertTrue(bodyOf(missing).contains(AUTHENTICATION_REQUIRED)),
+        () -> assertFalse(bodyOf(admin).contains("anna@example.com")));
+  }
+
   /** Only three endpoints are opened; with the right key the rest of /internal stays closed. */
   @Test
   void anInternalPathThatDoesNotExistIsHiddenFromAnonymousCallersAndClosedToTheKey()
