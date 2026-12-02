@@ -44,7 +44,7 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
  * <p>{@code /internal/**} is for other services only. It requires the role
  * {@value InternalKeyAuthenticationFilter#ROLE}, which only the
  * {@link InternalKeyAuthenticationFilter} grants, and only for a request with the right internal
- * key. Only the three endpoints of {@code InternalUserController} are opened, each with its
+ * key. Only the endpoints of {@code InternalUserController} are opened, each with its
  * method; another method or path under {@code /internal} stays closed. A missing key stops the
  * startup.
  *
@@ -114,6 +114,7 @@ public class SecurityConfig {
             // Internal endpoints: the other services, with the internal key.
             .requestMatchers(HttpMethod.POST, "/internal/users").hasRole(INTERNAL)
             .requestMatchers(HttpMethod.GET, "/internal/users/by-email").hasRole(INTERNAL)
+            .requestMatchers(HttpMethod.GET, "/internal/users/*").hasRole(INTERNAL)
             .requestMatchers(HttpMethod.DELETE, "/internal/users/*").hasRole(INTERNAL)
             .requestMatchers(HttpMethod.DELETE, "/internal/users/by-registration/*")
             .hasRole(INTERNAL)
