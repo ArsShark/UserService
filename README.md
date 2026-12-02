@@ -92,13 +92,13 @@ reads from `AUTH_JWKS_URI`.
 | `GET /api/cards` | yes | no | no |
 | `GET`, `PUT`, `DELETE /api/cards/{id}`, `PATCH /api/cards/{id}/deactivate` | yes | own cards | no |
 | `PATCH /api/cards/{id}/activate` | yes | no (an admin may have blocked the card) | no |
-| `POST /internal/users`, `GET /internal/users/by-email`, `DELETE /internal/users/{id}`, `DELETE /internal/users/by-registration/{registrationId}` | no | no | yes |
+| `POST /internal/users`, `GET /internal/users/{id}`, `GET /internal/users/by-email`, `DELETE /internal/users/{id}`, `DELETE /internal/users/by-registration/{registrationId}` | no | no | yes |
 
 - Somebody else's **profile** is a 403 (no database access, the answer does not depend on whether
   the id exists). Somebody else's **card** is the same 404 as a card that does not exist, so a
   caller cannot find out which card ids are taken. A `USER` token without `user_id` owns nothing.
 - `/internal/**` is for other services: the Authentication Service creates a profile while a user
-  registers and rolls it back, and the Order Service looks a profile up by email. It needs the
+  registers and rolls it back, and the Order Service looks a profile up by id. It needs the
   header `X-Internal-Key` with the value of `INTERNAL_API_KEY`, compared in constant time; a
   missing and a wrong key give the same 401. The Gateway does not route this prefix, so it is not
   reachable from outside. The key opens nothing else.
@@ -113,11 +113,17 @@ reads from `AUTH_JWKS_URI`.
   without a usable answer, when it never learned the id of the profile. Because the id belongs to
   one attempt, the deletion cannot touch another profile: a profile created by an admin has no id,
   and another attempt with the same email has another id.
+- `GET /internal/users/{id}` answers with the profile (the same `UserResponse` as the public
+  endpoints: no cards, an inactive profile included, with its `active` flag). The Order Service
+  calls it with the `user_id` of an order, so the lookup does not depend on the email. An unknown
+  id is a 404, an id that is not a number is a 400. The answer is not cached here: the caller keeps
+  a cache of its own. The literal path `/internal/users/by-email` is not taken for an id.
 - `GET /internal/users/by-email?email=...` answers with the profile (the same `UserResponse` as
   the public endpoints: no cards, an inactive profile included, with its `active` flag). The
   email is normalized like on creation, so its case and surrounding spaces do not matter. An
   unknown or blank email is a 404 whose text does not contain the email, a missing parameter is a
-  400. The answer is not cached. The email is in the query string, so keep access logs of a
+  400. The answer is not cached. The Order Service does not use this lookup any more (it asks by
+  id); it stays for other callers. The email is in the query string, so keep access logs of a
   proxy in front of this service in mind: this service itself never logs it.
 
 ### Known limits
