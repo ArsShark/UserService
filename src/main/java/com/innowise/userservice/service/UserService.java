@@ -118,6 +118,25 @@ public class UserService {
   }
 
   /**
+   * Finds a user by id for another service. The Order Service uses it to show the owner of an
+   * order: the id comes from the access token, so it does not change when the user changes the
+   * email.
+   *
+   * <p>An inactive user is returned too, with its flag. The answer has no cards and is not
+   * cached here: {@link #getById} is the cached read with cards, and the caller of this method
+   * keeps a cache of its own.
+   *
+   * @param id user id
+   * @return the user without cards
+   * @throws UserNotFoundException if there is no such user
+   */
+  public UserResponse getProfileById(Long id) {
+    return userRepository.findById(id)
+      .map(userMapper::toResponse)
+      .orElseThrow(() -> new UserNotFoundException(id));
+  }
+
+  /**
    * Returns a page of users, optionally filtered by name and surname.
    *
    * @param name text the name must contain (ignoring case), {@code null} or blank for any
