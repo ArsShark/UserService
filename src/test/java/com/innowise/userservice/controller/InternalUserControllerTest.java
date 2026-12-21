@@ -239,55 +239,6 @@ class InternalUserControllerTest {
   }
 
   @Test
-  void getByEmailReturns200WithTheProfile() throws Exception {
-    when(userService.getByEmail("anna@example.com")).thenReturn(user(7));
-
-    mockMvc.perform(get("/internal/users/by-email")
-        .header(InternalKeyAuthenticationFilter.HEADER, KEY)
-        .param("email", "anna@example.com")).andExpectAll(
-        status().isOk(),
-        jsonPath("$.id").value(7),
-        jsonPath("$.email").value("anna@example.com"),
-        jsonPath("$.active").value(true),
-        jsonPath("$.cards").doesNotExist());
-  }
-
-  /** The controller passes the email on untouched; normalizing it is the job of the service. */
-  @Test
-  void getByEmailPassesTheEmailOnAsItCame() throws Exception {
-    when(userService.getByEmail(" Anna+Shop@Example.com ")).thenReturn(user(7));
-
-    mockMvc.perform(get("/internal/users/by-email")
-        .header(InternalKeyAuthenticationFilter.HEADER, KEY)
-        .param("email", " Anna+Shop@Example.com ")).andExpect(status().isOk());
-
-    verify(userService).getByEmail(" Anna+Shop@Example.com ");
-  }
-
-  @Test
-  void getByEmailAnswers404ForAnUnknownEmailAndNeverEchoesIt() throws Exception {
-    when(userService.getByEmail("nobody@example.com")).thenThrow(UserNotFoundException.forEmail());
-
-    mockMvc.perform(get("/internal/users/by-email")
-        .header(InternalKeyAuthenticationFilter.HEADER, KEY)
-        .param("email", "nobody@example.com")).andExpectAll(
-        status().isNotFound(),
-        content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON),
-        jsonPath("$.status").value(404),
-        content().string(not(containsString("nobody"))));
-  }
-
-  @Test
-  void getByEmailWithoutTheParameterIs400() throws Exception {
-    mockMvc.perform(get("/internal/users/by-email")
-        .header(InternalKeyAuthenticationFilter.HEADER, KEY)).andExpectAll(
-        status().isBadRequest(),
-        content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
-
-    verifyNoInteractions(userService);
-  }
-
-  @Test
   void getByIdReturns200WithTheProfileAndNoCards() throws Exception {
     when(userService.getProfileById(7L)).thenReturn(user(7));
 
@@ -321,27 +272,12 @@ class InternalUserControllerTest {
     verifyNoInteractions(userService);
   }
 
-  /** The literal path wins over the id pattern: the email lookup is not taken for an id. */
-  @Test
-  void theEmailPathIsNotTakenForAnId() throws Exception {
-    when(userService.getByEmail("anna@example.com")).thenReturn(user(7));
-
-    mockMvc.perform(get("/internal/users/by-email")
-        .header(InternalKeyAuthenticationFilter.HEADER, KEY)
-        .param("email", "anna@example.com")).andExpect(status().isOk());
-
-    verify(userService).getByEmail("anna@example.com");
-    verify(userService, never()).getProfileById(any());
-  }
-
   @Test
   void aRequestWithoutTheKeyNeverReachesTheService() throws Exception {
     mockMvc.perform(post("/internal/users")
         .contentType(MediaType.APPLICATION_JSON)
         .content(VALID_USER_JSON)).andExpect(status().isUnauthorized());
     mockMvc.perform(delete("/internal/users/{id}", 7)).andExpect(status().isUnauthorized());
-    mockMvc.perform(get("/internal/users/by-email").param("email", "anna@example.com"))
-        .andExpect(status().isUnauthorized());
     mockMvc.perform(get("/internal/users/{id}", 7)).andExpect(status().isUnauthorized());
 
     verifyNoInteractions(userService);

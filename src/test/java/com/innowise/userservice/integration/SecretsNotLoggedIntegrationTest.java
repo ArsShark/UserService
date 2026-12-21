@@ -105,13 +105,13 @@ class SecretsNotLoggedIntegrationTest extends AbstractIntegrationTest {
       ResultActions created = internal(post("/internal/users"), INTERNAL_KEY, carol);
       long carolId = idOf(created.andExpect(status().isCreated()).andReturn());
       internal(post("/internal/users"), INTERNAL_KEY, carol).andExpect(status().isConflict());
-      // The lookup by email: found, unknown and refused. The email travels in the query string.
-      internal(get("/internal/users/by-email").param("email", CAROL_EMAIL), INTERNAL_KEY, null)
+      // The lookup by id: found, unknown and refused.
+      internal(get("/internal/users/{id}", carolId), INTERNAL_KEY, null)
           .andExpect(status().isOk());
-      internal(get("/internal/users/by-email").param("email", UNKNOWN_EMAIL), INTERNAL_KEY, null)
+      internal(get("/internal/users/{id}", 9_876_543_210L), INTERNAL_KEY, null)
           .andExpect(status().isNotFound());
-      internal(get("/internal/users/by-email").param("email", CAROL_EMAIL), WRONG_INTERNAL_KEY,
-          null).andExpect(status().isUnauthorized());
+      internal(get("/internal/users/{id}", carolId), WRONG_INTERNAL_KEY, null)
+          .andExpect(status().isUnauthorized());
       internal(post("/internal/users"), WRONG_INTERNAL_KEY, carol)
           .andExpect(status().isUnauthorized());
       internal(delete("/internal/users/{id}", carolId), INTERNAL_KEY, null)

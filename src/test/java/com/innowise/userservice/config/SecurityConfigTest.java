@@ -124,11 +124,10 @@ class SecurityConfigTest {
         Arguments.of("DELETE", "/api/cards/1"));
   }
 
-  /** The five internal endpoints with their methods. */
+  /** The four internal endpoints with their methods. */
   static Stream<Arguments> internalEndpoints() {
     return Stream.of(
         Arguments.of("POST", "/internal/users"),
-        Arguments.of("GET", "/internal/users/by-email"),
         Arguments.of("GET", "/internal/users/1"),
         Arguments.of("DELETE", "/internal/users/1"),
         Arguments.of("DELETE",
@@ -381,7 +380,7 @@ class SecurityConfigTest {
             jsonPath("$.detail").value(ACCESS_DENIED));
   }
 
-  /** Only the five endpoints are opened, each with its method; the rest of /internal is closed. */
+  /** Only the four endpoints are opened, each with its method; the rest of /internal is closed. */
   @ParameterizedTest(name = "{0} {1}")
   @ValueSource(strings = {"GET /internal/users", "PUT /internal/users/1",
       "POST /internal/users/1", "POST /internal/other", "DELETE /internal/users",

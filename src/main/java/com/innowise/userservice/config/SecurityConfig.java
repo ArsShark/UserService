@@ -113,7 +113,6 @@ public class SecurityConfig {
                 "/actuator/health/readiness").permitAll()
             // Internal endpoints: the other services, with the internal key.
             .requestMatchers(HttpMethod.POST, "/internal/users").hasRole(INTERNAL)
-            .requestMatchers(HttpMethod.GET, "/internal/users/by-email").hasRole(INTERNAL)
             .requestMatchers(HttpMethod.GET, "/internal/users/*").hasRole(INTERNAL)
             .requestMatchers(HttpMethod.DELETE, "/internal/users/*").hasRole(INTERNAL)
             .requestMatchers(HttpMethod.DELETE, "/internal/users/by-registration/*")

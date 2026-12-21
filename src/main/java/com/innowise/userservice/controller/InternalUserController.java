@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -84,24 +83,10 @@ public class InternalUserController {
   }
 
   /**
-   * Finds a profile by email and answers with the same {@link UserResponse} as the public
-   * endpoints, without cards.
-   *
-   * <p>The email is a query parameter and not a path segment, because a path would have to
-   * carry the dots and the {@code @} of an address. The controller passes it on as it came; the
-   * service normalizes it. A missing parameter is a 400. An unknown email is a 404, and so is a
-   * blank one, because no profile has a blank email.
-   */
-  @GetMapping("/by-email")
-  public ResponseEntity<UserResponse> getByEmail(@RequestParam String email) {
-    return ResponseEntity.ok(userService.getByEmail(email));
-  }
-
-  /**
    * Finds a profile by id and answers with the same {@link UserResponse} as the public
    * endpoints, without cards: this is what the Order Service shows next to an order. An inactive
    * profile is returned with its {@code active} flag; an unknown id is a 404, and an id that is
-   * not a number is a 400. The path {@code /by-email} is a literal and wins over this pattern.
+   * not a number is a 400.
    */
   @GetMapping("/{id}")
   public ResponseEntity<UserResponse> getById(@PathVariable Long id) {
