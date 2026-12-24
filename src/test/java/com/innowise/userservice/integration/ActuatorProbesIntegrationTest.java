@@ -72,9 +72,9 @@ class ActuatorProbesIntegrationTest extends AbstractIntegrationTest {
   }
 
   /**
-   * A typo in the group member (postgres instead of db) is ignored by Spring Boot and would keep
-   * every HTTP probe test green while readiness stops checking the database. Membership is what
-   * the endpoint actually uses.
+   * Spring Boot refuses to start when a group names an indicator that does not exist, but a group
+   * that loses {@code db}, or a liveness group that gains it, would still keep every HTTP probe
+   * test green. This pins what the two groups really contain.
    */
   @Test
   void readinessIncludesTheDatabaseAndLivenessDoesNot() {
