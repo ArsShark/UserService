@@ -128,7 +128,7 @@ class SecurityConfigTest {
   static Stream<Arguments> internalEndpoints() {
     return Stream.of(
         Arguments.of("POST", "/internal/users"),
-        Arguments.of("GET", "/internal/users/by-email"),
+        Arguments.of("GET", "/internal/users/1"),
         Arguments.of("DELETE", "/internal/users/1"),
         Arguments.of("DELETE",
             "/internal/users/by-registration/0b9c4b5e-6f3e-4a56-9d3a-5f6f0d2a7c11"));
@@ -383,9 +383,9 @@ class SecurityConfigTest {
   /** Only the four endpoints are opened, each with its method; the rest of /internal is closed. */
   @ParameterizedTest(name = "{0} {1}")
   @ValueSource(strings = {"GET /internal/users", "PUT /internal/users/1",
-      "GET /internal/users/1", "POST /internal/other", "DELETE /internal/users",
+      "POST /internal/users/1", "POST /internal/other", "DELETE /internal/users",
       "POST /internal/users/by-email", "PUT /internal/users/by-email",
-      "GET /internal/users/by-email/1",
+      "GET /internal/users/by-email/1", "GET /internal/users/1/cards",
       "GET /internal/users/by-registration/0b9c4b5e-6f3e-4a56-9d3a-5f6f0d2a7c11",
       "POST /internal/users/by-registration/0b9c4b5e-6f3e-4a56-9d3a-5f6f0d2a7c11",
       "PUT /internal/users/by-registration/0b9c4b5e-6f3e-4a56-9d3a-5f6f0d2a7c11",

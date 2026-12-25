@@ -181,42 +181,24 @@ class UserServiceTest {
   }
 
   @Test
-  void getByEmailFindsTheUserByTheNormalizedEmail() {
+  void getProfileByIdMapsTheUserWithoutLoadingCards() {
     User found = user(USER_ID);
     UserResponse expected = response(USER_ID, "ivan.petrov@example.com");
-    when(userRepository.findByEmail("ivan.petrov@example.com")).thenReturn(Optional.of(found));
+    when(userRepository.findById(USER_ID)).thenReturn(Optional.of(found));
     when(userMapper.toResponse(found)).thenReturn(expected);
 
-    assertSame(expected, userService.getByEmail("  Ivan.Petrov@Example.COM "));
+    assertAll(
+      () -> assertSame(expected, userService.getProfileById(USER_ID)),
+      () -> verify(userRepository, never()).findByIdWithCards(any()));
   }
 
   @Test
-  void getByEmailRejectsAnUnknownEmailWithoutNamingIt() {
-    when(userRepository.findByEmail("nobody@example.com")).thenReturn(Optional.empty());
-
-    UserNotFoundException thrown = assertThrows(UserNotFoundException.class,
-      () -> userService.getByEmail("Nobody@Example.com"));
+  void getProfileByIdRejectsAnUnknownId() {
+    when(userRepository.findById(USER_ID)).thenReturn(Optional.empty());
 
     assertAll(
-      () -> assertFalse(thrown.getMessage().toLowerCase(Locale.ROOT).contains("nobody")),
+      () -> assertThrows(UserNotFoundException.class, () -> userService.getProfileById(USER_ID)),
       () -> verifyNoInteractions(userMapper));
-  }
-
-  @Test
-  void getByEmailNormalizesIndependentlyOfDefaultLocale() {
-    Locale original = Locale.getDefault();
-    // In the Turkish locale a plain toLowerCase() turns "I" into a dotless i.
-    Locale.setDefault(Locale.forLanguageTag("tr-TR"));
-    try {
-      User found = user(USER_ID);
-      UserResponse expected = response(USER_ID, "info@example.com");
-      when(userRepository.findByEmail("info@example.com")).thenReturn(Optional.of(found));
-      when(userMapper.toResponse(found)).thenReturn(expected);
-
-      assertSame(expected, userService.getByEmail("INFO@Example.COM"));
-    } finally {
-      Locale.setDefault(original);
-    }
   }
 
   @Test

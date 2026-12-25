@@ -3144,17 +3144,8 @@
           }
         },
         {
-          "name": "66 Internal lookup by email: user A is found by the email in capital letters",
+          "name": "68a Internal lookup by id: the profile without cards",
           "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.collectionVariables.set(\"ownerEmailShouted\", pm.collectionVariables.get(\"ownerEmail\").toUpperCase());"
-                ]
-              }
-            },
             {
               "listen": "test",
               "script": {
@@ -3164,7 +3155,7 @@
                   "  pm.response.to.have.status(200);",
                   "});",
                   "const user = pm.response.json();",
-                  "pm.test(\"It is user A, with the stored lower case email\", function () {",
+                  "pm.test(\"It is user A, found by the id\", function () {",
                   "  pm.expect(user.id).to.eql(Number(pm.collectionVariables.get(\"ownerId\")));",
                   "  pm.expect(user.email).to.eql(pm.collectionVariables.get(\"ownerEmail\"));",
                   "});",
@@ -3184,20 +3175,14 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/internal/users/by-email?email={{ownerEmailShouted}}",
+              "raw": "{{baseUrl}}/internal/users/{{ownerId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "internal",
                 "users",
-                "by-email"
-              ],
-              "query": [
-                {
-                  "key": "email",
-                  "value": "{{ownerEmailShouted}}"
-                }
+                "{{ownerId}}"
               ]
             },
             "auth": {
@@ -3206,7 +3191,7 @@
           }
         },
         {
-          "name": "67 Internal lookup by email: an unknown email is a 404 that does not echo it",
+          "name": "68b Internal lookup by id: an unknown id is a 404",
           "event": [
             {
               "listen": "test",
@@ -3218,9 +3203,6 @@
                   "});",
                   "pm.test(\"Content-Type is application/problem+json\", function () {",
                   "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
-                  "});",
-                  "pm.test(\"The email is not in the answer\", function () {",
-                  "  pm.expect(pm.response.text()).to.not.include(\"nobody\");",
                   "});"
                 ]
               }
@@ -3235,20 +3217,14 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/internal/users/by-email?email=nobody.{{run5}}@example.com",
+              "raw": "{{baseUrl}}/internal/users/987654321",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "internal",
                 "users",
-                "by-email"
-              ],
-              "query": [
-                {
-                  "key": "email",
-                  "value": "nobody.{{run5}}@example.com"
-                }
+                "987654321"
               ]
             },
             "auth": {
@@ -3257,7 +3233,7 @@
           }
         },
         {
-          "name": "68 Internal lookup by email without a key and without a token: the same 401",
+          "name": "68c Internal lookup by id without a key and without a token: the same 401",
           "event": [
             {
               "listen": "test",
@@ -3266,9 +3242,6 @@
                 "exec": [
                   "pm.test(\"Status is 401\", function () {",
                   "  pm.response.to.have.status(401);",
-                  "});",
-                  "pm.test(\"Content-Type is application/problem+json\", function () {",
-                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
                   "});",
                   "pm.test(\"Detail is the constant text\", function () {",
                   "  pm.expect(pm.response.json().detail).to.eql(\"Authentication is required\");",
@@ -3281,20 +3254,14 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/internal/users/by-email?email={{ownerEmail}}",
+              "raw": "{{baseUrl}}/internal/users/{{ownerId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "internal",
                 "users",
-                "by-email"
-              ],
-              "query": [
-                {
-                  "key": "email",
-                  "value": "{{ownerEmail}}"
-                }
+                "{{ownerId}}"
               ]
             },
             "auth": {

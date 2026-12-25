@@ -1,6 +1,10 @@
 package com.innowise.userservice.integration;
 
 import static org.hamcrest.Matchers.hasSize;
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
@@ -17,6 +21,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.availability.AvailabilityChangeEvent;
 import org.springframework.boot.availability.LivenessState;
 import org.springframework.boot.availability.ReadinessState;
+import org.springframework.boot.health.actuate.endpoint.HealthEndpointGroup;
+import org.springframework.boot.health.actuate.endpoint.HealthEndpointGroups;
 import org.springframework.context.ApplicationContext;
 import org.springframework.http.HttpMethod;
 import org.springframework.test.web.servlet.MockMvc;
@@ -46,6 +52,9 @@ class ActuatorProbesIntegrationTest extends AbstractIntegrationTest {
   private ApplicationContext context;
 
   @Autowired
+  private HealthEndpointGroups healthGroups;
+
+  @Autowired
   private WebApplicationContext webContext;
 
   private MockMvc anonymous;
@@ -60,6 +69,23 @@ class ActuatorProbesIntegrationTest extends AbstractIntegrationTest {
   void acceptTrafficAgain() {
     AvailabilityChangeEvent.publish(context, ReadinessState.ACCEPTING_TRAFFIC);
     AvailabilityChangeEvent.publish(context, LivenessState.CORRECT);
+  }
+
+  /**
+   * Spring Boot refuses to start when a group names an indicator that does not exist, but a group
+   * that loses {@code db}, or a liveness group that gains it, would still keep every HTTP probe
+   * test green. This pins what the two groups really contain.
+   */
+  @Test
+  void readinessIncludesTheDatabaseAndLivenessDoesNot() {
+    HealthEndpointGroup readiness = healthGroups.get("readiness");
+    HealthEndpointGroup liveness = healthGroups.get("liveness");
+
+    assertAll(
+        () -> assertNotNull(readiness),
+        () -> assertNotNull(liveness),
+        () -> assertTrue(readiness.isMember("db")),
+        () -> assertFalse(liveness.isMember("db")));
   }
 
   @ParameterizedTest

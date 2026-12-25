@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -238,12 +239,11 @@ class InternalUserControllerTest {
   }
 
   @Test
-  void getByEmailReturns200WithTheProfile() throws Exception {
-    when(userService.getByEmail("anna@example.com")).thenReturn(user(7));
+  void getByIdReturns200WithTheProfileAndNoCards() throws Exception {
+    when(userService.getProfileById(7L)).thenReturn(user(7));
 
-    mockMvc.perform(get("/internal/users/by-email")
-        .header(InternalKeyAuthenticationFilter.HEADER, KEY)
-        .param("email", "anna@example.com")).andExpectAll(
+    mockMvc.perform(get("/internal/users/{id}", 7)
+        .header(InternalKeyAuthenticationFilter.HEADER, KEY)).andExpectAll(
         status().isOk(),
         jsonPath("$.id").value(7),
         jsonPath("$.email").value("anna@example.com"),
@@ -251,34 +251,20 @@ class InternalUserControllerTest {
         jsonPath("$.cards").doesNotExist());
   }
 
-  /** The controller passes the email on untouched; normalizing it is the job of the service. */
   @Test
-  void getByEmailPassesTheEmailOnAsItCame() throws Exception {
-    when(userService.getByEmail(" Anna+Shop@Example.com ")).thenReturn(user(7));
+  void getByIdAnswers404ForAnUnknownId() throws Exception {
+    when(userService.getProfileById(99L)).thenThrow(new UserNotFoundException(99L));
 
-    mockMvc.perform(get("/internal/users/by-email")
-        .header(InternalKeyAuthenticationFilter.HEADER, KEY)
-        .param("email", " Anna+Shop@Example.com ")).andExpect(status().isOk());
-
-    verify(userService).getByEmail(" Anna+Shop@Example.com ");
-  }
-
-  @Test
-  void getByEmailAnswers404ForAnUnknownEmailAndNeverEchoesIt() throws Exception {
-    when(userService.getByEmail("nobody@example.com")).thenThrow(UserNotFoundException.forEmail());
-
-    mockMvc.perform(get("/internal/users/by-email")
-        .header(InternalKeyAuthenticationFilter.HEADER, KEY)
-        .param("email", "nobody@example.com")).andExpectAll(
+    mockMvc.perform(get("/internal/users/{id}", 99)
+        .header(InternalKeyAuthenticationFilter.HEADER, KEY)).andExpectAll(
         status().isNotFound(),
         content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON),
-        jsonPath("$.status").value(404),
-        content().string(not(containsString("nobody"))));
+        jsonPath("$.status").value(404));
   }
 
   @Test
-  void getByEmailWithoutTheParameterIs400() throws Exception {
-    mockMvc.perform(get("/internal/users/by-email")
+  void getByIdWithAnIdThatIsNotANumberIs400() throws Exception {
+    mockMvc.perform(get("/internal/users/{id}", "abc")
         .header(InternalKeyAuthenticationFilter.HEADER, KEY)).andExpectAll(
         status().isBadRequest(),
         content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
@@ -292,8 +278,7 @@ class InternalUserControllerTest {
         .contentType(MediaType.APPLICATION_JSON)
         .content(VALID_USER_JSON)).andExpect(status().isUnauthorized());
     mockMvc.perform(delete("/internal/users/{id}", 7)).andExpect(status().isUnauthorized());
-    mockMvc.perform(get("/internal/users/by-email").param("email", "anna@example.com"))
-        .andExpect(status().isUnauthorized());
+    mockMvc.perform(get("/internal/users/{id}", 7)).andExpect(status().isUnauthorized());
 
     verifyNoInteractions(userService);
   }

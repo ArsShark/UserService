@@ -53,7 +53,6 @@ class SecretsNotLoggedIntegrationTest extends AbstractIntegrationTest {
   private static final String BORIS_EMAIL = "boris.secret@example.com";
   private static final String CHANGED_EMAIL = "changed.secret@example.com";
   private static final String CAROL_EMAIL = "carol.secret@example.com";
-  private static final String UNKNOWN_EMAIL = "nobody.secret@example.com";
   private static final String DAVE_EMAIL = "dave.secret@example.com";
   private static final String REGISTRATION_ID = "0b9c4b5e-6f3e-4a56-9d3a-5f6f0d2a7c11";
   private static final String INVALID_EMAIL = "not-an-email-4711";
@@ -105,13 +104,13 @@ class SecretsNotLoggedIntegrationTest extends AbstractIntegrationTest {
       ResultActions created = internal(post("/internal/users"), INTERNAL_KEY, carol);
       long carolId = idOf(created.andExpect(status().isCreated()).andReturn());
       internal(post("/internal/users"), INTERNAL_KEY, carol).andExpect(status().isConflict());
-      // The lookup by email: found, unknown and refused. The email travels in the query string.
-      internal(get("/internal/users/by-email").param("email", CAROL_EMAIL), INTERNAL_KEY, null)
+      // The lookup by id: found, unknown and refused.
+      internal(get("/internal/users/{id}", carolId), INTERNAL_KEY, null)
           .andExpect(status().isOk());
-      internal(get("/internal/users/by-email").param("email", UNKNOWN_EMAIL), INTERNAL_KEY, null)
+      internal(get("/internal/users/{id}", 9_876_543_210L), INTERNAL_KEY, null)
           .andExpect(status().isNotFound());
-      internal(get("/internal/users/by-email").param("email", CAROL_EMAIL), WRONG_INTERNAL_KEY,
-          null).andExpect(status().isUnauthorized());
+      internal(get("/internal/users/{id}", carolId), WRONG_INTERNAL_KEY, null)
+          .andExpect(status().isUnauthorized());
       internal(post("/internal/users"), WRONG_INTERNAL_KEY, carol)
           .andExpect(status().isUnauthorized());
       internal(delete("/internal/users/{id}", carolId), INTERNAL_KEY, null)
@@ -174,7 +173,6 @@ class SecretsNotLoggedIntegrationTest extends AbstractIntegrationTest {
     secrets.put("changed email", CHANGED_EMAIL);
     secrets.put("carol email", CAROL_EMAIL);
     secrets.put("dave email", DAVE_EMAIL);
-    secrets.put("unknown email", UNKNOWN_EMAIL);
     secrets.put("rejected email", INVALID_EMAIL);
     secrets.put("anna card number", ANNA_CARD);
     secrets.put("boris card number", BORIS_CARD);
